@@ -548,7 +548,7 @@ def finalize_in_shopify(shop: str, order_id: str) -> str:
         return charge["status"] if charge else "SIN_COBRO"
     admin = AdminClient(shop)
     try:
-        order = admin.get_order(charge["order_gid"])
+        order = admin.get_balance(charge["order_gid"])
     except ShopNotAuthorized:
         store.update_charge(shop, order_id, {"status_reason": "Abre la app en Shopify para reconectarla"})
         raise

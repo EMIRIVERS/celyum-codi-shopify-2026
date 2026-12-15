@@ -81,3 +81,19 @@ def test_401_renueva_una_vez(aws, http):
     with pytest.raises(ShopNotAuthorized):
         AdminClient(SHOP).get_order(ORDER_GID)
     assert shopify.tokens == ["shpat_token_de_prueba", "shpat_nuevo"]
+
+
+def test_inspeccion_solo_lectura_sin_datos_del_cliente(aws, http, monkeypatch):
+    from codi.handlers import reconcile
+    from fakes import ORDER_ID
+
+    install_shop()
+    shopify = FakeShopify(http)
+    charge = {"shop": SHOP, "order_gid": ORDER_GID, "status": "PAGO_RECIBIDO"}
+    monkeypatch.setattr(store, "get_charge", lambda *args: charge)
+    result = reconcile.handler({"inspect": {"shop": SHOP, "order_id": ORDER_ID}}, None)
+    assert result["shopify"] == shopify.order["displayFinancialStatus"]
+    assert result["local"] == "PAGO_RECIBIDO"
+    assert "note" not in result
+    assert not shopify.mutations
+    assert "CodiBalance" in http.calls[-1].request.body.decode()

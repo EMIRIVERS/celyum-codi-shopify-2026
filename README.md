@@ -18,7 +18,6 @@ con el folio de pey en la nota, sin que el comercio haga nada.
 
 Entrega de Celyum para el bounty de Shopify de pey, Hackatón México 2026.
 
-![Panel del comercio](docs/capturas/panel-cobros.png)
 
 ## Qué hace
 
@@ -72,7 +71,7 @@ pey ────────> /webhooks/pey/{hookId} (Standard Webhooks) ──�
 | SQS | `charge_worker` | Crea el cobro en pey con reintentos |
 | EventBridge | `reconcile` | Consulta de respaldo a pey |
 
-Todo se despliega con **AWS CDK** (`infra/`). El código del backend está en `backend/src/codi/` y la
+La infraestructura se despliega con **AWS CDK** (`infra/`). El código del backend está en `backend/src/codi/` y la
 extensión en `extensions/codi-pago/`.
 
 ### Datos
@@ -135,30 +134,12 @@ marca pagado con `orderMarkAsPaid`.
 shopify.app.toml          configuración de la app (CLI de Shopify)
 extensions/codi-pago/     extensión de checkout (Preact + componentes web de Polaris)
 backend/src/codi/         lógica y Lambdas en Python
-backend/tests/            183 pruebas (pytest + moto + responses)
+backend/tests/            184 pruebas (pytest + moto + responses)
 infra/                    CDK en Python (stack CodiShopify) y 8 pruebas del stack
 scripts/configurar.mjs    escribe la URL del backend en la app y la extensión
 scripts/vista_previa_panel.py   HTML del panel con datos de ejemplo, para capturas
-docs/capturas/            panel real (con datos de ejemplo); en docs/maquetas/ las maquetas de la extensión
-docs/videos/              recorrido del panel en escritorio y móvil
 ```
 
-## Desarrollo
+## Instalación y verificación
 
-```bash
-# Backend (Python 3.11 o 3.12)
-cd backend && python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt
-.venv/Scripts/python -m pytest
-
-# Infraestructura (no necesita credenciales para sintetizar)
-cd infra && python -m venv .venv && .venv/Scripts/pip install -r requirements.txt pytest && npm install
-.venv/Scripts/python -m pytest -q tests
-npx cdk synth          # con el venv de infra activo
-
-# Extensión
-npm install && npm run typecheck
-```
-
-Pasos para desplegar con las cuentas reales: [PENDIENTES-EMI.md](PENDIENTES-EMI.md).
-Texto de la entrega y guion del video: [ENTREGA.md](ENTREGA.md).
-Componentes de terceros: [PRIOR_WORK.md](PRIOR_WORK.md).
+[Reconstruir desde un clon limpio](RECONSTRUCCION.md) · [Alcance y video](ENTREGA.md) · [Trabajo previo](PRIOR_WORK.md)

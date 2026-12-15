@@ -10,7 +10,7 @@ import logging
 
 from .. import charges, store
 from ..pey import PeyError
-from ..shopify_admin import ShopifyApiError, ShopNotAuthorized
+from ..shopify_admin import AdminClient, ShopifyApiError, ShopNotAuthorized
 
 log = logging.getLogger()
 log.setLevel(logging.INFO)
@@ -20,6 +20,21 @@ MIN_INTERVAL_SECONDS = 120
 
 
 def handler(event, context):
+    # Invocación directa de operaciones (IAM), sin ruta HTTP ni mutaciones.
+    if isinstance(event, dict) and "inspect" in event:
+        key = event["inspect"]
+        charge = store.get_charge(key["shop"], key["order_id"])
+        if not charge:
+            return {"found": False}
+        order = AdminClient(charge["shop"]).get_balance(charge["order_gid"])
+        return {
+            "found": bool(order),
+            "local": charge["status"],
+            "shopify": (order or {}).get("displayFinancialStatus"),
+            "balance": ((order or {}).get("totalOutstandingSet") or {}).get("shopMoney"),
+            "cancelled": bool((order or {}).get("cancelledAt")),
+            "canMarkAsPaid": bool((order or {}).get("canMarkAsPaid")),
+        }
     now = store.now()
     summary = {"revisados": 0, "pagados": 0, "errores": 0}
     for charge in store.open_charges(now - LOOKBACK_SECONDS):

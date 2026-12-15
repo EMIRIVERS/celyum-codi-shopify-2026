@@ -101,6 +101,17 @@ ORDER_FIELDS = """
 
 ORDER_QUERY = "query CodiOrder($id: ID!) { order(id: $id) {" + ORDER_FIELDS + "} }"
 
+# La conciliación requiere read_orders. Nunca consultar aquí la identidad
+# del comprador: sin read_customers Shopify rechaza la consulta completa.
+BALANCE_QUERY = """
+query CodiBalance($id: ID!) {
+  order(id: $id) {
+    displayFinancialStatus cancelledAt canMarkAsPaid note
+    totalOutstandingSet { shopMoney { amount currencyCode } }
+  }
+}
+"""
+
 MARK_AS_PAID = """
 mutation CodiMarkAsPaid($input: OrderMarkAsPaidInput!) {
   orderMarkAsPaid(input: $input) {
@@ -160,6 +171,9 @@ class AdminClient:
 
     def get_order(self, order_gid: str) -> dict | None:
         return self.graphql(ORDER_QUERY, {"id": order_gid}).get("order")
+
+    def get_balance(self, order_gid: str) -> dict | None:
+        return self.graphql(BALANCE_QUERY, {"id": order_gid}).get("order")
 
     def mark_as_paid(self, order_gid: str) -> list[dict]:
         data = self.graphql(MARK_AS_PAID, {"input": {"id": order_gid}})

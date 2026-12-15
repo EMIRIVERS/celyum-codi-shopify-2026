@@ -145,6 +145,8 @@ class FakeShopify:
             return (self.fail_with, {}, "{}")
         body = json.loads(request.body)
         query, variables = body["query"], body.get("variables") or {}
+        if "CodiBalance" in query:
+            assert not any(field in query for field in ("customer", "phone", "Address"))
         if "orderMarkAsPaid" in query:
             self.mutations.append({"op": "orderMarkAsPaid", "variables": variables})
             if self.order["displayFinancialStatus"] == "PAID":

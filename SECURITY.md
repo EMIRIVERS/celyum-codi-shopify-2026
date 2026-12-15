@@ -1,7 +1,6 @@
 # Seguridad
 
-Reporte de vulnerabilidades: correo PENDIENTE (lo define Emi antes de publicar la app). Mientras tanto,
-avisa directo al responsable del proyecto en Celyum. No abras un issue público con datos de una tienda.
+Reporta vulnerabilidades de forma privada al responsable de Celyum. Evita publicar detalles de pedidos, datos de la tienda o llaves. Incluye la versión, los pasos mínimos y el impacto con datos de prueba.
 
 Qué hace la app por diseño:
 
@@ -11,4 +10,6 @@ Qué hace la app por diseño:
   exige ser el comprador del pedido.
 - Límite de tasa en consultas y acciones, idempotencia en todos los webhooks y credenciales cifradas con KMS.
 
-Inventario de secretos: `docs/secretos.md`. Auditoría: `docs/AUDITORIA-DISENO.md`.
+## Credenciales
+
+La app toma su secreto de AWS Secrets Manager. Las credenciales por tienda se cifran con KMS y contexto de tienda. No incluyas archivos .env, credenciales CLI ni salidas de despliegue en commits o paquetes de soporte. Consulta [Reconstrucción](RECONSTRUCCION.md) para la configuración de una cuenta independiente.
