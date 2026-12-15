@@ -997,6 +997,157 @@ function pintarResumen(r) {
   $("m-revisar").classList.toggle("alerta", r.revisar > 0);
 }
 
+/** Solo para un pago ya confirmado. El recibo permanece disponible sin canvas. */
+function celebrarCoDi(clave, plural = false) {
+  const quieto = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if (quieto.matches || document.hidden || document.querySelector("canvas[data-codi-fx]")) return;
+  const id = clave && "codi-fx:" + clave;
+  try { if (id && sessionStorage.getItem(id)) return; } catch {}
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const w = innerWidth, h = innerHeight;
+  const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(2200000 / (w*h)));
+  canvas.width = w*dpr;
+  canvas.height = h*dpr;
+  canvas.dataset.codiFx = "";
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:2147483646;pointer-events:auto;opacity:0";
+  ctx.scale(dpr,dpr);
+  ctx.translate(w/2,h*.44);
+  const u = Math.min(w/375,h/590,1.45);
+  ctx.scale(u,u);
+  const tau = 2*Math.PI;
+  const clamp = x => Math.min(1,Math.max(0,x));
+  const ease = x => 1-(1-clamp(x))**3;
+  const mix = (a,b,t) => a+(b-a)*t;
+  function luz(x,y,r,color) {
+    const g = ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,color);
+    g.addColorStop(1,"transparent");
+    ctx.fillStyle=g;
+    ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  function arco(r,inicio,fin,color,ancho) {
+    ctx.beginPath();
+    ctx.arc(0,0,r,inicio,fin);
+    ctx.lineWidth=ancho;
+    ctx.strokeStyle=color;
+    ctx.stroke();
+  }
+  // Una nube determinista en perspectiva. Los puntos cercanos dejan una estela más larga.
+  let seed = 8923;
+  const azar = () => (seed=seed*16807%2147483647)/2147483647;
+  const puntos = Array.from({length:w<600?210:340},()=>({
+    a:azar()*tau, z:azar(), r:48+azar()*132, retardo:azar()*.23,
+    color:["#5ffbd6","#adfaff","#fcffff","#76a4ff","#5deadd"][Math.floor(azar()*5)]
+  }));
+  function pintar(t) {
+    ctx.globalAlpha=1;
+    ctx.fillStyle="#030b14";
+    ctx.fillRect(-w/u,-h/u,2*w/u,2*h/u);
+    ctx.globalCompositeOperation="lighter";
+    luz(0,0,340,"#00333e");
+    luz(0,0,140,"#00605c");
+    ctx.lineCap="round";
+    const salida = ease((t-.24)/.88);
+    for (const p of puntos) {
+      const f = clamp((t-p.retardo)/1.4);
+      const avance = ease((f-.105)/.86);
+      const z = 2.6 - avance*(1.17+p.z*1.32);
+      const a = p.a + (1-avance)*.76 + t*.055;
+      const r = p.r/z;
+      const x = Math.cos(a)*r, y = Math.sin(a)*r;
+      const largo = 1+Math.min(.37, .042/z * Math.sin(avance*Math.PI)*3);
+      const libre = clamp((Math.abs(y-116)-30)/34 + clamp((Math.abs(x)-118)/22));
+      ctx.globalAlpha=(.06+.94*libre)*clamp(f*10)*(.23+.77*p.z)*(1-.72*clamp((t-1)/.68));
+      ctx.strokeStyle=p.color;
+      ctx.lineWidth=Math.min(4,(.34+p.z*.66)/z);
+      ctx.beginPath();
+      ctx.moveTo(x,y);
+      ctx.lineTo(x*largo+.01,y*largo);
+      ctx.stroke();
+      if(p.z>.86) luz(x,y,5/z,"#14798488");
+    }
+    ctx.globalAlpha=1;
+    const brillo = Math.exp(-(((t-.53)/.16)**2));
+    ctx.save();
+    ctx.scale(1,.035);
+    luz(0,0,180,"rgba(91,255,225,"+brillo*.72+")");
+    ctx.restore();
+    ctx.save();
+    ctx.scale(1,.38);
+    ctx.rotate(t*.4);
+    for(let i=0;i<3;i++) {
+      const a=i*2.1+t*2.25;
+      arco(54+salida*82+i*8,a,a+1.5,"#36ead93b",1);
+      luz(Math.cos(a+1.5)*(136+i*8),Math.sin(a+1.5)*(136+i*8),7,"#88fff9");
+    }
+    ctx.restore();
+    ctx.globalAlpha=(1-salida)*.65;
+    arco(49+salida*142,0,tau,"#88fff9",1);
+    ctx.globalAlpha=1;
+    ctx.globalCompositeOperation="source-over";
+    const k=ease((t-.05)/.54);
+    ctx.save();
+    ctx.scale(.55+.45*k,.55+.45*k);
+    const disco=ctx.createLinearGradient(-32,-56,36,60);
+    disco.addColorStop(0,"#3eaea5");disco.addColorStop(.33,"#0b444d");disco.addColorStop(.78,"#072633");disco.addColorStop(1,"#167c75");
+    ctx.fillStyle=disco;
+    ctx.beginPath();ctx.arc(0,0,56,0,tau);ctx.fill();
+    arco(55,0,tau,"#a3ffef55",1);
+    ctx.shadowColor="#29ffcf";ctx.shadowBlur=12*dpr;
+    arco(55,-Math.PI/2,-Math.PI/2+tau*k,"#7cffe1",2.3);
+    ctx.lineJoin="round";
+    const trazo = ease((t-.36)/.46);
+    if(trazo>0){
+      ctx.strokeStyle="#efffff";ctx.lineWidth=6;
+      ctx.beginPath();ctx.moveTo(-22,0);
+      ctx.lineTo(mix(-22,-6,clamp(trazo*3)),16*clamp(trazo*3));
+      if(trazo>1/3)ctx.lineTo(mix(-6,24,(trazo*3-1)/2),mix(16,-15,(trazo*3-1)/2));
+      ctx.stroke();
+    }
+    ctx.restore();
+    const texto=ease((t-.49)/.34);
+    ctx.globalAlpha=texto;
+    ctx.textAlign="center";
+    ctx.fillStyle="#f4ffff";
+    ctx.font="600 25px Montserrat, system-ui, sans-serif";
+    ctx.shadowColor="#03111b";ctx.shadowBlur=12;
+    ctx.fillText(plural?"Pagos confirmados":"Pago confirmado",0,113+10*(1-texto),328);
+    ctx.font="500 15px Montserrat, system-ui, sans-serif";
+    ctx.fillStyle="#a1e6de";
+    ctx.fillText("CoDi  ·  pey",0,142+10*(1-texto));
+    ctx.shadowBlur=0;
+    canvas.style.opacity=String(clamp(t/.14)*clamp((1.98-t)/.39));
+  }
+  let frame, inicio;
+  const fin = () => {
+    cancelAnimationFrame(frame);
+    clearTimeout(limite);
+    canvas.remove();
+    for (const evento of eventos) window.removeEventListener(evento,fin);
+    quieto.removeEventListener("change",fin);
+  };
+  function animar(ahora) {
+    if(inicio===undefined) {
+      inicio=ahora;
+      try { if(id) sessionStorage.setItem(id,"1"); } catch {}
+    }
+    const t=(ahora-inicio)/1000;
+    if(t>=1.98){fin();return;}
+    pintar(t);
+    frame=requestAnimationFrame(animar);
+  }
+  const eventos=["pointerdown","keydown","wheel","pagehide","orientationchange"];
+  for(const evento of eventos) window.addEventListener(evento,fin,{passive:true});
+  quieto.addEventListener("change",fin);
+  const limite=setTimeout(fin,2400);
+  document.body.appendChild(canvas);
+  frame=requestAnimationFrame(animar);
+  return fin;
+}
+
 let cierreConfirmacion;
 function avisarPagos(pagos) {
   const aviso = $("confirmacion");
@@ -1007,8 +1158,9 @@ function avisarPagos(pagos) {
     (uno ? (pagos[0].pedido || pagos[0].pedidoId) + " · " : "") +
     dinero(pagos.reduce((total, c) => total + c.montoCentavos, 0)) + " MXN";
   aviso.replaceChildren(tarjeta);
+  celebrarCoDi(null, !uno);
   clearTimeout(cierreConfirmacion);
-  cierreConfirmacion = setTimeout(() => aviso.replaceChildren(), 4200);
+  cierreConfirmacion = setTimeout(() => aviso.replaceChildren(), 5600);
 }
 
 async function cargarPagina(indice) {
