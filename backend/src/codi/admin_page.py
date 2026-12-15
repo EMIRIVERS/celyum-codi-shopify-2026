@@ -334,7 +334,7 @@ tr.ilumina > td::before {
 }
 
 /* Móvil: las filas se leen como movimientos (mosaico, pedido y monto arriba; estado y fecha abajo). */
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .pagina { padding: 20px 16px 40px; gap: 16px; }
   h1 { font-size: 26px; }
   .metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -397,6 +397,102 @@ tr.ilumina > td::before {
   .silueta .vidrio::after, body::before { animation: none; }
   tr.ilumina > td::before, tr.ilumina::before { display: none; }
 }
+
+:root {--caja:14px;--boveda:16px;--acento:#98daca;--fondo:#141516;--vidrio:#202224;--linea:#ffffff19;--tinta:#f5f6f7;--atenuado:#bec3c6;--panel:#202224;--relleno:#303436}
+@media(prefers-color-scheme:light){
+ :root{--fondo:#f5f5f6;--tinta:#202124;--atenuado:#606569;--acento:#146552;--vidrio:white;--linea:#17181a18;--panel:white;--relleno:#efeff0;--verde-fondo:#def4e9;--ambar-fondo:#fff0cf}
+}
+[hidden]{display:none!important}
+body {background:var(--fondo);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body::before,body::after{display:none}
+.pagina{padding:24px clamp(14px,3vw,36px) 52px;gap:22px;max-width:1200px;grid-template-columns:minmax(0,1fr)}
+.cabeza,.herramientas,.identidad,#conexion{display:flex;align-items:center;gap:10px}
+.identidad{flex-wrap:wrap;gap:8px 18px}
+.cabeza{min-height:44px}
+h1{font-size:24px;letter-spacing:-.045em}
+h2{font-size:18px;font-weight:620;letter-spacing:-.025em}
+h3{font-size:16px}
+#conexion{gap:7px;font-size:12px;color:var(--atenuado)}
+#conexion:before{content:"";width:7px;height:7px;border-radius:50%;background:#bb7512}
+#conexion[data-listo=si]:before{background:#168763}
+.boton,.campo,.boton.chico{border-radius:9px;min-height:36px;font-size:13px;letter-spacing:0;font-weight:550;padding:0 13px}
+.boton,.vidrio,.campo{box-shadow:0 0 0 1px var(--linea),0 2px 3px #15151507}
+.boton{background:var(--panel)}
+.boton:hover{background:var(--relleno)}
+#btn-actualizar,.boton.cta{background:var(--tinta);color:var(--fondo)}
+#btn-actualizar svg{width:15px;height:15px}
+.vidrio{border-radius:var(--caja)}
+#metricas{background:var(--panel);border-radius:16px;box-shadow:0 0 0 1px var(--linea);grid-template-columns:1.5fr 1fr 1fr;gap:0;overflow:hidden}
+#metricas .metrica{min-width:0;border-radius:0;box-shadow:none;background:transparent;min-height:118px;gap:12px;padding:22px;border:0;border-left:1px solid var(--linea)}
+#metricas .metrica:is(:hover,[aria-pressed=true]){background:var(--relleno)}
+#metricas .metrica:first-child{border:0;background:linear-gradient(117deg,#102e29,#18473e);color:#fff}
+#metricas .metrica:first-child .etiqueta{color:#cfebe1}
+#metricas .metrica:first-child .marca{color:#fff}
+.metrica .etiqueta{font-size:13px;font-weight:500;letter-spacing:0}
+.metrica .cifra{font-size:clamp(26px,3vw,34px);letter-spacing:-.045em;font-weight:600;color:inherit;overflow-wrap:anywhere;white-space:normal}
+.metrica:focus-visible{outline-offset:-4px}
+#cobros{gap:16px}
+#cobros:has(#sin-cobros:not([style*="display: none"])) .bloque-cabeza{display:none}
+.vacio{gap:10px;padding:clamp(36px,9vw,90px) 22px}
+.vacio p{max-width:34ch;line-height:1.55;font-size:14px}
+.vacio h3{font-size:21px;letter-spacing:-.04em}
+.vacio .boton{margin-top:10px}
+.vacio .mosaico{background:var(--relleno);border-radius:16px;margin-bottom:8px}
+.barra{justify-content:space-between}
+.segmentos{box-shadow:none;background:var(--relleno);border-radius:10px}
+.segmento-fondo,.segmento{border-radius:8px}
+.segmento{min-height:34px;font-size:13px}
+.buscar{max-width:350px}
+.buscar .campo{min-height:40px;padding-left:40px;font-weight:400;background:var(--panel)}
+.tabla-caja{padding:0 10px;background:var(--panel)}
+.pill{font-size:12px;font-weight:500;padding:4px 9px;min-height:23px}
+.mosaico:not(.grande){width:29px;height:29px;border-radius:9px}
+.mosaico:not(.grande) svg{width:16px;height:16px}
+td,th{padding:13px 9px;letter-spacing:0}
+td{font-size:14px}
+th{font-size:12px}
+.boton.ver{box-shadow:none;background:transparent;color:var(--acento)}
+.ajustes{gap:16px}
+.ajustes .campo{min-height:44px;font-size:16px;font-weight:400}
+.ajustes .con-boton .campo{padding-right:46px}
+@media(max-width:900px){
+ .buscar{max-width:none}
+ .pagina{gap:18px}
+ #metricas .metrica{min-height:96px;padding:16px}
+ #metricas .metrica:first-child{grid-column:auto}
+ .segmento,.boton{min-height:40px}
+ .barra .buscar .campo{font-size:16px}
+}
+@media(max-width:610px){
+ .pagina{padding:14px 14px 36px;gap:16px}
+ .cabeza{gap:6px}
+ .identidad{flex-direction:column;align-items:flex-start;gap:5px}
+ h1{font-size:19px}
+ #conexion{font-size:11px}
+ .herramientas{gap:7px}
+ #btn-actualizar span{display:none}
+ #btn-actualizar,#alternar{padding:0 10px;min-width:40px}
+ #metricas{grid-template-columns:1fr 1fr}
+ #metricas .metrica:first-child{grid-column:1/-1;min-height:94px}
+ #metricas .metrica{min-height:78px;padding:13px 17px;gap:6px}
+ #m-cobrado{font-size:32px}
+ .segmento{font-size:12px;padding:0 3px}
+ .mosaico:not(.grande){display:none}
+ .tabla-caja{padding:0 4px}
+ .boton.chico{padding:0 9px}
+}
+@media(max-width:370px){.segmento{font-size:11px}.segmentos{padding-inline:1px}.pill{font-size:11px}.cabeza h1{font-size:17px}}
+@media(max-width:900px) {
+  tbody td {padding:0}
+  tbody tr {gap:7px;padding:14px}
+  td.c-celda-estado,td.detalle{padding-left:0}
+  .mosaico:not(.grande){display:none}
+  .boton.chico.ver{min-height:0;padding:0;box-shadow:none}
+  .acciones{gap:0}
+  .boton.chico:not(.ver){min-height:36px}
+  td.fecha,td.detalle{font-size:12px}
+}
+.buscar svg{z-index:1}
 </style>
 </head>
 """
@@ -406,11 +502,12 @@ _BRIDGE = '<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></sc
 _BODY = """<body>
 <main class="pagina">
   <header class="cabeza">
-    <h1>CoDi con pey</h1>
-    <button type="button" class="boton" id="btn-actualizar">
+    <div class="identidad"><h1>CoDi con pey</h1><span id="conexion" hidden></span></div>
+    <div class="herramientas"><button id="alternar" type="button" class="boton" hidden aria-controls="config" aria-expanded="false">Ajustes</button>
+    <button type="button" class="boton" id="btn-actualizar" aria-label="Actualizar">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
-      Actualizar
-    </button>
+      <span>Actualizar</span>
+    </button></div>
   </header>
 
   <section id="v-carga" class="silueta" role="status" aria-live="polite">
@@ -447,7 +544,7 @@ _BODY = """<body>
 
   <section id="metricas" class="metricas" style="display: none" aria-label="Resumen">
     <button type="button" class="metrica vidrio" id="f-PAGADO" aria-pressed="false">
-      <span class="etiqueta"><span><span class="sr">Filtrar: </span>Cobrado</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="etiqueta"><span><span class="sr">Filtrar: </span>Cobrado en MXN</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <span class="cifra" id="m-cobrado">$0.00</span>
     </button>
     <button type="button" class="metrica vidrio" id="f-PENDIENTE" aria-pressed="false">
@@ -462,7 +559,7 @@ _BODY = """<body>
 
   <section id="cobros" class="bloque entra" style="display: none" aria-labelledby="cobros-titulo">
     <div class="bloque-cabeza">
-      <h2 id="cobros-titulo">Cobros</h2>
+      <h2 id="cobros-titulo">Movimientos</h2>
     </div>
     <div class="barra" id="barra">
       <div class="segmentos vidrio" id="segmentos" role="group" aria-label="Filtrar cobros">
@@ -509,8 +606,8 @@ _BODY = """<body>
     </div>
     <div id="sin-cobros" class="vacio vidrio">
       <span class="mosaico grande" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12.5h4"/></svg></span>
-      <h3>Sin cobros</h3>
-      <p class="atenuado">Los pedidos con CoDi aparecen aquí.</p>
+      <h3>Aún no hay cobros</h3>
+      <p class="atenuado">Aquí verás los pedidos que se paguen con CoDi.</p>
       <a class="boton" href="shopify://admin/orders" target="_top">Ver pedidos</a>
     </div>
     <div id="sin-resultados" class="vacio vidrio" style="display: none">
@@ -620,13 +717,23 @@ const quieto = matchMedia("(prefers-reduced-motion: reduce)");
 
 // Un solo estado visible a la vez: carga, error, sin permisos o contenido.
 const VISTAS = ["v-carga", "v-error", "v-permiso"];
+let configurando = false;
+function seccion(ajustes) {
+  configurando = ajustes;
+  $("alternar").setAttribute("aria-expanded", String(ajustes));
+  $("alternar").textContent = ajustes ? "Ver cobros" : "Ajustes";
+  $("metricas").style.display = !ajustes && $("metricas").dataset.hay ? "" : "none";
+  $("cobros").style.display = ajustes ? "none" : "";
+  $("config").style.display = ajustes ? "" : "none";
+  $("aviso").style.display = !ajustes && $("conexion").dataset.listo === "no" ? "" : "none";
+}
+$("alternar").addEventListener("click", () => seccion(!configurando));
 function mostrar(vista) {
   for (const id of VISTAS) $(id).style.display = id === vista ? "" : "none";
   const contenido = vista === "contenido";
-  $("metricas").style.display = contenido && $("metricas").dataset.hay ? "" : "none";
-  $("cobros").style.display = contenido ? "" : "none";
-  $("config").style.display = contenido ? "" : "none";
-  if (!contenido) $("aviso").style.display = "none";
+  $("alternar").hidden = $("conexion").hidden = !contenido;
+  if (contenido) { seccion(configurando); return; }
+  for (const id of ["metricas", "cobros", "config", "aviso"]) $(id).style.display = "none";
 }
 
 // Vista: botón ocupado mientras espera al backend.
@@ -661,7 +768,8 @@ function pintarEstado(e) {
   insignia($("b-llave"), e.peyConectado, "Conectada");
   insignia($("b-webhook"), e.webhookConectado, "Activa");
   const listo = e.peyConectado && e.webhookConectado;
-  // Mientras falte configurar, la configuración va primero; después, los cobros.
+  $("conexion").dataset.listo = listo ? "si" : "no";
+  $("conexion").textContent = listo ? "Cuenta conectada" : "Configuración pendiente";
   if (listo) $("cobros").after($("config")); else $("aviso").after($("config"));
   const faltan = [!e.peyConectado && "API key", !e.webhookConectado && "webhook"].filter(Boolean);
   $("aviso-titulo").textContent = "Falta conectar: " + faltan.join(" y ");
@@ -825,7 +933,7 @@ const dinero = (centavos) => pesos.format(Math.round(centavos) / 100);
 
 function pintarResumen(r) {
   $("metricas").dataset.hay = r && r.total ? "1" : "";
-  $("metricas").style.display = r && r.total ? "" : "none";
+  $("metricas").style.display = !configurando && r && r.total ? "" : "none";
   if (!r) return;
   contar($("m-cobrado"), r.cobradoCentavos, dinero);
   contar($("m-pendientes"), r.pendientes, entero);
@@ -933,6 +1041,7 @@ async function cambiarPagina(indice, boton) {
   ocupado(boton, true);
   try {
     await cargarPagina(indice);
+    seccion(false);
     $("cobros").scrollIntoView({ block: "start" });
   } catch (err) {
     fallo(err);
@@ -977,6 +1086,7 @@ $("btn-actualizar").addEventListener("click", cargar);
 $("btn-reintentar").addEventListener("click", cargar);
 $("btn-reabrir").addEventListener("click", cargar);
 $("btn-configurar").addEventListener("click", () => {
+  seccion(true);
   $("api-key").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   $("api-key").focus({ preventScroll: true });
 });
