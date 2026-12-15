@@ -180,7 +180,11 @@ export function CodiPago({orderId, checkoutToken, getToken, t, formatMoney}: Cod
         tone="success"
         heading={vioPendiente.current ? t('pagadoEnVivoTitulo') : t('pagadoTitulo')}
       >
-        <s-text>{t('pagadoTexto', {pedido, monto})}</s-text>
+        <s-stack gap="small-200">
+          {cobro.montoCentavos != null && <s-heading>{monto}</s-heading>}
+          {pedido && <s-text>{t('pedidoRef', {pedido})}</s-text>}
+          <s-text type="small" color="subdued">{t('pagadoTexto')}</s-text>
+        </s-stack>
       </s-banner>
     );
   }

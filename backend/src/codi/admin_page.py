@@ -517,6 +517,32 @@ th{font-size:12px}
   td.fecha,td.detalle{font-size:12px}
 }
 .buscar svg{z-index:1}
+
+.sello-codi { display:block; flex:none; color:#087957 }
+@media (prefers-reduced-motion:no-preference) {
+  .sello-codi circle:first-child { animation:codi-pulso .88s ease-out both; transform-origin:center }
+  .sello-codi circle+circle { stroke-dasharray:146; animation:codi-trazo .48s cubic-bezier(.2,.65,.25,1) both }
+  .sello-codi path { stroke-dasharray:33; animation:codi-trazo .32s .29s ease-out both }
+  @keyframes codi-trazo { from { stroke-dashoffset:var(--largo,146) } to { stroke-dashoffset:0 } }
+  .sello-codi path { --largo:33 }
+  @keyframes codi-pulso { 0% { transform:scale(.6); opacity:0 } 55% { transform:scale(1.05);opacity:.2 } 100% { transform:scale(1);opacity:.1 } }
+  @keyframes codi-entra { from { opacity:0; transform:translateY(7px) } to { opacity:1;transform:none } }
+}
+
+#confirmacion {
+  position:fixed;z-index:20;bottom:20px;left:50%;translate:-50% 0;
+  width:min(360px,calc(100% - 28px));pointer-events:none;
+}
+#confirmacion > div {
+  display:flex;align-items:center;gap:12px;padding:16px;
+  border-radius:24px;background:white;box-shadow:0 8px 40px #10204826,0 0 0 1px #10204809
+}
+#confirmacion svg{width:48px;height:48px}
+#confirmacion strong{display:block;font-size:14px;letter-spacing:-.02em;color:#096547}
+#confirmacion span{font-size:13px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+  #confirmacion > div {animation:codi-entra .28s ease-out both}
+}
 </style>
 </head>
 """
@@ -711,6 +737,12 @@ _BODY = """<body>
     </div>
   </form>
 </main>
+<div role="status" aria-atomic="true" id="confirmacion"></div>
+<template id="sello"><div><svg class="sello-codi" aria-hidden="true" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <circle cx="32" cy="32" r="30" fill="currentColor" opacity=".1"/>
+  <circle cx="32" cy="32" r="23" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+  <path d="M21 32l7 7 15-15" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg><div><strong></strong><span></span></div></div></template>
 
 <template id="ico-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></template>
 <template id="ico-attention"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.5l2.8 1.8"/></svg></template>
@@ -965,13 +997,29 @@ function pintarResumen(r) {
   $("m-revisar").classList.toggle("alerta", r.revisar > 0);
 }
 
+let cierreConfirmacion;
+function avisarPagos(pagos) {
+  const aviso = $("confirmacion");
+  const tarjeta = $("sello").content.cloneNode(true);
+  const uno = pagos.length === 1;
+  tarjeta.querySelector("strong").textContent = uno ? "Pago confirmado con CoDi" : pagos.length + " pagos confirmados con CoDi";
+  tarjeta.querySelector("span").textContent =
+    (uno ? (pagos[0].pedido || pagos[0].pedidoId) + " · " : "") +
+    dinero(pagos.reduce((total, c) => total + c.montoCentavos, 0)) + " MXN";
+  aviso.replaceChildren(tarjeta);
+  clearTimeout(cierreConfirmacion);
+  cierreConfirmacion = setTimeout(() => aviso.replaceChildren(), 4200);
+}
+
 async function cargarPagina(indice) {
+  const pagos = [];
   const cursor = estadoLista.paginas[indice];
   const datos = await api("/api/admin/cobros" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
   // Misma página recargada: se iluminan las filas nuevas y las que pasaron a pagado.
   if (animacion.conocidos && animacion.indice === indice) {
     for (const c of datos.cobros) {
       const antes = animacion.conocidos.get(c.pedidoId);
+      if (antes === "PENDIENTE" && FILTROS.PAGADO(c) && !FILTROS.REVISAR(c)) pagos.push(c);
       if (antes === undefined || (antes !== c.estado && c.estado === "PAGADO")) animacion.iluminar.add(c.pedidoId);
     }
   } else {
@@ -985,6 +1033,8 @@ async function cargarPagina(indice) {
   if (datos.siguiente) estadoLista.paginas[indice + 1] = datos.siguiente;
   if (datos.resumen) pintarResumen(datos.resumen);
   pintarFilas();
+  if (pagos.length) avisarPagos(pagos);
+  return pagos;
 }
 
 function fallo(err) {
@@ -1044,8 +1094,10 @@ async function consultar(pedidoId, boton) {
   ocupado(boton, true);
   try {
     const r = await api("/api/admin/cobros/consultar", { method: "POST", body: JSON.stringify({ pedidoId }) });
-    window.shopify?.toast.show(r.resultado === "PAGADO" ? "Pago confirmado" : "Sin pagos nuevos");
-    await cargarPagina(estadoLista.indice);
+    const pagos = await cargarPagina(estadoLista.indice);
+    if (!pagos.some(c => c.pedidoId === pedidoId)) {
+      window.shopify?.toast.show(r.resultado === "PAGADO" ? "Pago confirmado" : "Sin pagos nuevos");
+    }
   } catch (err) {
     if (err.status === 403) fallo(err);
     window.shopify?.toast.show(err.message, { isError: true });
