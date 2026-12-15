@@ -1,0 +1,22 @@
+# Extensión «Pago con CoDi»: muestra el código QR, el envío del cobro al celular,
+# la cuenta regresiva y la confirmación en vivo en la página de gracias y en el
+# estado del pedido. Consulta al backend (AWS) con el session token de Shopify.
+api_version = "2026-10"
+uid = "885c005c-d3a0-ae39-d6a4-b5ea0f815b2196f5910e"
+
+[[extensions]]
+name = "Pago con CoDi"
+handle = "codi-pago"
+type = "ui_extension"
+
+  [[extensions.targeting]]
+  target = "purchase.thank-you.block.render"
+  module = "./src/ThankYou.tsx"
+
+  [[extensions.targeting]]
+  target = "customer-account.order-status.block.render"
+  module = "./src/OrderStatus.tsx"
+
+  [extensions.capabilities]
+  network_access = true
+  api_access = false

@@ -1,0 +1,16 @@
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+infra/cdk.out/
+infra/.venv/
+infra/node_modules/
+infra/cdk-outputs.json
+backend/build/
+extensions/*/dist/
+.shopify/
+.env
+.env.*
+!.env.example
+*.log

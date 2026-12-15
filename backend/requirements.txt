@@ -1,0 +1,4 @@
+# Dependencias que viajan dentro del paquete de Lambda (boto3 ya viene en el runtime de AWS).
+standardwebhooks==1.4.2
+PyJWT==2.15.1
+requests==2.34.2

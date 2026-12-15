@@ -1,0 +1,19 @@
+{
+  "name": "pey-codi-shopify",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CoDi para Shopify: cobros CoDi con pey para cualquier tienda Shopify",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "extensions/*"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p extensions/codi-pago/tsconfig.json",
+    "build": "shopify app build",
+    "deploy": "shopify app deploy",
+    "configurar": "node scripts/configurar.mjs"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

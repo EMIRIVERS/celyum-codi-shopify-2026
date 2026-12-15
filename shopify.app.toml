@@ -1,0 +1,32 @@
+# Configuración de la app «CoDi con pey» para la CLI de Shopify (3.94).
+# client_id: lo escribe `shopify app config link`.
+# URLs: las escribe `node scripts/configurar.mjs` con la salida de `cdk deploy`.
+client_id = "REEMPLAZAR_CON_CLIENT_ID"
+name = "CoDi con pey"
+handle = "codi-con-pey"
+application_url = "https://api.example.com/app"
+embedded = true
+
+[build]
+automatically_update_urls_on_dev = false
+
+[access_scopes]
+# read_orders: leer el pedido y su saldo. write_orders: orderMarkAsPaid y la nota del pago.
+scopes = "read_orders,write_orders"
+
+[auth]
+redirect_urls = [ "https://api.example.com/app" ]
+
+[webhooks]
+api_version = "2026-10"
+
+  [[webhooks.subscriptions]]
+  topics = [ "app/uninstalled", "orders/cancelled", "orders/create", "orders/paid" ]
+  uri = "https://api.example.com/webhooks/shopify"
+
+  [[webhooks.subscriptions]]
+  compliance_topics = [ "customers/data_request", "customers/redact", "shop/redact" ]
+  uri = "https://api.example.com/webhooks/shopify"
+
+[pos]
+embedded = false

@@ -1,0 +1,998 @@
+"""HTML del panel embebido: App Bridge desde el CDN de Shopify y la vista con HTML y CSS propios.
+
+Shopify exige cargar app-bridge.js sin versión fija desde su CDN (se actualiza solo), por eso no
+lleva atributo integrity. App Bridge pone el session token en cada `fetch` al propio backend, muestra
+los avisos (`shopify.toast`) y la barra de guardado del formulario `data-save-bar`.
+
+Lenguaje visual (6-dic): oscuro casi negro con luz arena en diagonal, vidrio, píldoras y cifras grandes;
+claro en hueso cálido si el sistema lo pide. Fuentes del sistema: la CSP no se toca y no se agrega ruta.
+"""
+
+from __future__ import annotations
+
+import html
+
+_HEAD = """<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="shopify-api-key" content="__CLIENT_ID__">
+<meta name="color-scheme" content="dark light">
+<title>CoDi con pey</title>
+__BRIDGE__
+<style>
+/* Tokens. Oscuro es el modo del diseño; claro (hueso cálido) solo si el sistema lo pide. */
+:root {
+  color-scheme: dark;
+  --fondo: #0a0908;
+  --vidrio: rgb(255 255 255 / 0.07);
+  --vidrio-hover: rgb(255 255 255 / 0.11);
+  --vidrio-activo: rgb(255 255 255 / 0.16);
+  --tinta: #f5f2ed;
+  --atenuado: #a8a198;
+  --linea: rgb(255 255 255 / 0.09);
+  --filo: rgb(255 255 255 / 0.06);
+  --acento: #e2c29b;
+  --cta: #f5f2ed;
+  --sobre-cta: #0a0908;
+  --verde: #43cf92;
+  --verde-fondo: #11291e;
+  --ambar: #ecb35e;
+  --ambar-fondo: #2c2213;
+  --alerta: #ff8f80;
+  --alerta-fondo: #341815;
+  --arena-fondo: #2a2219;
+  --neutro: #8f887f;
+  --neutro-fondo: rgb(255 255 255 / 0.08);
+  --luz: rgb(214 162 102 / 0.3);
+  --luz-suave: rgb(168 114 66 / 0.18);
+  --sombra-barra: 0 12px 32px rgb(0 0 0 / 0.28);
+  --salida: cubic-bezier(0.22, 1, 0.36, 1);
+  --caja: 24px;
+  --boveda: 28px;
+  --letra: "Inter Tight", Inter, "SF Pro Display", -apple-system, BlinkMacSystemFont,
+    "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --fondo: #f2eee7;
+    --vidrio: rgb(255 255 255 / 0.62);
+    --vidrio-hover: rgb(255 255 255 / 0.8);
+    --vidrio-activo: #ffffff;
+    --tinta: #17140f;
+    --atenuado: #5f5950;
+    --linea: rgb(23 20 15 / 0.1);
+    --filo: rgb(255 255 255 / 0.7);
+    --acento: #8a5a2b;
+    --cta: #17140f;
+    --sobre-cta: #ffffff;
+    --verde: #0b7148;
+    --verde-fondo: #dcefe4;
+    --ambar: #985800;
+    --ambar-fondo: #f8ead2;
+    --alerta: #b42318;
+    --alerta-fondo: #fbe4e1;
+    --arena-fondo: #efe2d1;
+    --neutro: #6f685f;
+    --neutro-fondo: rgb(23 20 15 / 0.07);
+    --luz: rgb(201 146 84 / 0.26);
+    --luz-suave: rgb(176 120 66 / 0.12);
+    --sombra-barra: 0 12px 32px rgb(23 20 15 / 0.12);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--fondo); color: var(--tinta); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font: 15px/1.45 var(--letra);
+  font-feature-settings: "cv11";
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+/* Luz arena que entra en diagonal desde arriba a la derecha; fija y fuera del flujo. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -12%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(75% 55% at 92% -6%, var(--luz), transparent 70%),
+    radial-gradient(55% 45% at -8% 8%, var(--luz-suave), transparent 72%),
+    linear-gradient(152deg, var(--luz-suave) 0%, transparent 38%),
+    var(--fondo);
+  animation: derivar 48s ease-in-out infinite alternate;
+  will-change: transform;
+}
+@keyframes derivar {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-4%, 3%, 0) scale(1.06); }
+}
+h1, h2, h3 { margin: 0; font-weight: 700; color: var(--tinta); }
+h1 { font-size: 30px; line-height: 1.1; letter-spacing: -0.04em; }
+h2 { font-size: 20px; line-height: 1.2; letter-spacing: -0.025em; }
+h3 { font-size: 17px; line-height: 1.25; letter-spacing: -0.02em; }
+p { margin: 0; }
+a { color: var(--acento); text-decoration: none; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.sr {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.atenuado { color: var(--atenuado); }
+
+.pagina { max-width: 1120px; margin: 0 auto; padding: 28px 24px 56px; display: grid; gap: 20px; }
+.cabeza { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; }
+
+/* Vidrio: blanco translúcido, desenfoque y un filo de luz arriba. Sin bordes duros. */
+.vidrio {
+  background: var(--vidrio);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  backdrop-filter: blur(24px) saturate(150%);
+  box-shadow: inset 0 1px 0 var(--filo), 0 0 0 1px var(--linea);
+  border-radius: var(--caja);
+}
+
+/* Píldoras: la principal clara sobre oscuro (oscura sobre claro); las demás en vidrio. */
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--vidrio); box-shadow: inset 0 1px 0 var(--filo), 0 0 0 1px var(--linea);
+  color: var(--tinta); font-weight: 600; font-size: 15px; letter-spacing: -0.01em; white-space: nowrap;
+  text-decoration: none; transition: transform 120ms var(--salida), background-color 120ms linear;
+}
+.boton:hover { background: var(--vidrio-hover); }
+.boton:active:not(:disabled) { transform: scale(0.98); }
+.boton:disabled { opacity: 0.45; cursor: default; }
+.boton.cta { background: var(--cta); color: var(--sobre-cta); box-shadow: none; min-height: 48px; padding: 0 24px; }
+.boton.cta:hover { background: var(--cta); filter: brightness(0.94); }
+.boton.chico { min-height: 44px; padding: 0 16px; font-size: 14px; }
+.boton.liga { background: transparent; box-shadow: none; color: var(--acento); padding: 0 12px; }
+.boton.liga:hover { background: var(--vidrio); }
+.boton svg { width: 18px; height: 18px; flex: none; }
+.boton[aria-busy="true"] { pointer-events: none; }
+.boton[aria-busy="true"]::before {
+  content: ""; width: 18px; height: 18px; flex: none; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent; animation: girar 700ms linear infinite;
+}
+.boton[aria-busy="true"] svg { display: none; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Estados: píldora teñida con punto de color y texto en tinta. */
+.pill {
+  display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 9px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap;
+  background: var(--neutro-fondo); color: var(--tinta);
+}
+.punto { width: 7px; height: 7px; border-radius: 50%; background: var(--neutro); flex: none; }
+[data-tono="success"] { --t: var(--verde); --tf: var(--verde-fondo); }
+[data-tono="attention"], [data-tono="warning"] { --t: var(--ambar); --tf: var(--ambar-fondo); }
+[data-tono="critical"] { --t: var(--alerta); --tf: var(--alerta-fondo); }
+[data-tono="info"] { --t: var(--acento); --tf: var(--arena-fondo); }
+[data-tono="neutral"] { --t: var(--neutro); --tf: var(--neutro-fondo); }
+.pill[data-tono] { background: var(--tf); }
+.pill[data-tono] .punto { background: var(--t); }
+
+/* Mosaico circular con ícono del estado. */
+.mosaico {
+  width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  background: var(--tf, var(--neutro-fondo)); color: var(--t, var(--atenuado));
+}
+.mosaico svg { width: 20px; height: 20px; }
+.mosaico.grande { width: 56px; height: 56px; }
+.mosaico.grande svg { width: 26px; height: 26px; }
+
+/* Avisos y estados de página: vidrio con mosaico, título, texto y una acción. */
+.aviso {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 18px 20px;
+}
+.aviso .texto { display: grid; gap: 2px; min-width: 0; }
+
+/* Cifras: tarjetas que además filtran la tabla. */
+.metricas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.metrica {
+  display: grid; gap: 10px; text-align: left; padding: 20px 22px; border: 0; cursor: pointer; min-height: 112px;
+  align-content: start; transition: transform 120ms var(--salida), background-color 120ms linear;
+}
+.metrica:hover { background: var(--vidrio-hover); }
+.metrica:active { transform: scale(0.98); }
+.metrica[aria-pressed="true"] { background: var(--vidrio-activo); box-shadow: inset 0 0 0 2px var(--acento); }
+.metrica .etiqueta { color: var(--atenuado); font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.metrica .cifra { font-size: 34px; line-height: 1.05; font-weight: 700; letter-spacing: -0.035em; font-variant-numeric: lining-nums proportional-nums; }
+.metrica .cifra.alerta { color: var(--alerta); }
+.metrica .marca { width: 20px; height: 20px; color: var(--acento); opacity: 0; transition: opacity 120ms linear; }
+.metrica[aria-pressed="true"] .marca { opacity: 1; }
+
+/* Cobros */
+.bloque { display: grid; gap: 14px; }
+.bloque-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.barra { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.barra .buscar { min-width: 220px; }
+.buscar { position: relative; flex: 1; min-width: 0; }
+.buscar svg { position: absolute; left: 18px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--atenuado); pointer-events: none; }
+.campo {
+  width: 100%; min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px;
+  background: var(--vidrio); box-shadow: inset 0 1px 0 var(--filo), 0 0 0 1px var(--linea);
+  color: var(--tinta); font-size: 15px; -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+}
+.campo::placeholder { color: var(--atenuado); opacity: 1; }
+.campo:hover { background: var(--vidrio-hover); }
+.campo:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.campo[readonly] { color: var(--atenuado); text-overflow: ellipsis; }
+.buscar .campo { padding-left: 46px; }
+input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); }
+
+.tabla-caja { padding: 6px 8px; overflow: hidden; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th {
+  text-align: left; font-weight: 500; font-size: 13px; color: var(--atenuado); padding: 12px 14px;
+  border-bottom: 1px solid var(--linea); white-space: nowrap;
+}
+td { padding: 10px 14px; vertical-align: middle; border-bottom: 1px solid var(--linea); }
+tbody tr:last-child td { border-bottom: 0; }
+.num { text-align: right; }
+.c-pedido { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.c-pedido strong { font-weight: 700; letter-spacing: -0.015em; font-size: 15px; }
+.pedido-nombre { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.ver svg { width: 16px; height: 16px; margin-right: -4px; }
+td.detalle { color: var(--atenuado); font-size: 14px; max-width: 320px; }
+td.detalle.critico { color: var(--tinta); }
+td.fecha { color: var(--atenuado); font-size: 14px; white-space: nowrap; }
+td.monto { font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; }
+.acciones { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+tbody tr { transition: background-color 120ms linear; }
+tbody tr:hover { background: rgb(255 255 255 / 0.025); }
+
+.paginas { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 6px 4px; }
+.paginas .botones { display: flex; gap: 8px; }
+
+.vacio { display: grid; justify-items: center; gap: 12px; padding: 44px 24px; text-align: center; }
+
+/* Ajustes */
+.ajustes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.tarjeta { padding: 22px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+.tarjeta.ancha { grid-column: 1 / -1; }
+.tarjeta-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.campo-caja { display: grid; gap: 8px; min-width: 0; }
+.campo-caja label { font-size: 14px; font-weight: 600; color: var(--tinta); }
+.ayuda { font-size: 13px; color: var(--atenuado); padding-left: 20px; }
+.con-boton { position: relative; }
+.con-boton .campo { padding-right: 56px; }
+.ojo {
+  position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--atenuado); display: grid; place-items: center; cursor: pointer;
+}
+.ojo:hover { color: var(--tinta); background: var(--vidrio-hover); }
+.ojo svg { width: 20px; height: 20px; }
+.ojo[aria-pressed="true"] .abierto, .ojo[aria-pressed="false"] .cerrado { display: none; }
+.fila-campo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: end; }
+.sufijo { position: relative; }
+.sufijo .campo { padding-right: 56px; }
+.sufijo span { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--atenuado); pointer-events: none; }
+input[type="number"] { -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.guardar { display: flex; justify-content: flex-end; }
+
+/* Carga: silueta de la página, sin saltos al llegar los datos. */
+.silueta { display: grid; gap: 20px; }
+.silueta .metricas div { height: 112px; }
+.silueta .filas { height: 360px; }
+.silueta .vidrio { position: relative; overflow: hidden; }
+.silueta .vidrio::after {
+  content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, var(--filo) 50%, transparent 80%);
+  animation: brillo 1.6s var(--salida) infinite;
+}
+@keyframes brillo { to { transform: translateX(100%); } }
+
+/* Movimiento: solo transform y opacity, 120–600 ms; el fondo es la única deriva lenta.
+   Entrar: fundido y subida corta. Escalonado de 40 ms, tope de 8 piezas. */
+@keyframes entrada { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes subir { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.entra { animation: entrada 200ms var(--salida) both; }
+.metricas > .metrica { animation: subir 320ms var(--salida) both; }
+.metricas > .metrica:nth-child(2) { animation-delay: 40ms; }
+.metricas > .metrica:nth-child(3) { animation-delay: 80ms; }
+tr.fila-entra { animation: subir 320ms var(--salida) both; animation-delay: var(--d, 0ms); }
+/* Fila nueva o recién pagada: un destello verde de 600 ms. */
+@keyframes destello { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; } }
+td { position: relative; }
+tr.ilumina > td::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: color-mix(in oklab, var(--verde) 16%, transparent);
+  animation: destello 600ms ease-out 200ms both;
+}
+
+/* Filtros en píldora: el fondo del activo se desliza entre opciones. */
+.segmentos {
+  position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 4px;
+  border-radius: 999px; flex: none;
+}
+.segmento-fondo {
+  position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4); border-radius: 999px;
+  background: var(--vidrio-activo); box-shadow: inset 0 1px 0 var(--filo), 0 1px 3px rgb(0 0 0 / 0.18);
+  transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 280ms var(--salida);
+}
+.segmento {
+  position: relative; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--atenuado); font-weight: 600; font-size: 14px; white-space: nowrap; cursor: pointer;
+  transition: transform 120ms var(--salida);
+}
+.segmento:hover { color: var(--tinta); }
+.segmento:active { transform: scale(0.98); }
+.segmento[aria-pressed="true"] { color: var(--tinta); }
+
+@media (prefers-color-scheme: light) {
+  .vidrio, .boton, .campo { box-shadow: inset 0 1px 0 var(--filo), 0 0 0 1px var(--linea), 0 1px 2px rgb(23 20 15 / 0.04); }
+  .boton.cta, .boton.liga { box-shadow: none; }
+  tbody tr:hover { background: rgb(23 20 15 / 0.025); }
+}
+
+/* Móvil: las filas se leen como movimientos (mosaico, pedido y monto arriba; estado y fecha abajo). */
+@media (max-width: 720px) {
+  .pagina { padding: 20px 16px 40px; gap: 16px; }
+  h1 { font-size: 26px; }
+  .metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metricas > :first-child { grid-column: 1 / -1; }
+  .metrica { min-height: 96px; padding: 16px 18px; }
+  .metrica .cifra { font-size: 30px; }
+  .silueta .metricas div { height: 96px; }
+  .silueta .metricas div:first-child { grid-column: 1 / -1; }
+  .ajustes, .dos { grid-template-columns: minmax(0, 1fr); }
+  .tarjeta { padding: 18px; }
+  .aviso { grid-template-columns: auto minmax(0, 1fr); }
+  .aviso > .boton { grid-column: 1 / -1; }
+  .tabla-caja { padding: 4px 4px; }
+  .segmentos { width: 100%; }
+  .segmento { padding: 0 6px; font-size: 13px; min-height: 40px; }
+  .barra .buscar { flex-basis: 100%; min-width: 0; }
+  tr.ilumina > td::before { display: none; }
+  tbody tr { position: relative; }
+  tr.ilumina::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; border-radius: 16px;
+    background: color-mix(in oklab, var(--verde) 16%, transparent);
+    animation: destello 600ms ease-out 200ms both;
+  }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table, tbody { display: block; }
+  tbody tr {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 4px;
+    grid-template-areas: "pedido monto" "estado fecha" "detalle accion";
+    padding: 14px 12px; border-bottom: 1px solid var(--linea);
+  }
+  tbody tr:last-child { border-bottom: 0; }
+  td { display: block; padding: 0; border: 0; min-width: 0; }
+  td.c-celda-pedido { grid-area: pedido; }
+  td.c-celda-estado { grid-area: estado; padding-left: 52px; }
+  td.detalle { grid-area: detalle; padding-left: 52px; max-width: none; }
+  td.fecha { grid-area: fecha; text-align: right; align-self: center; }
+  td.monto { grid-area: monto; align-self: center; font-size: 16px; }
+  td.accion { grid-area: accion; align-self: center; }
+  /* Toda la fila abre el pedido (como un movimiento); «Consultar» queda encima. */
+  td { position: static; }
+  tbody tr { transition: transform 120ms var(--salida), background-color 120ms linear; }
+  tbody tr:active { transform: scale(0.98); }
+  tbody tr:hover { background: transparent; }
+  .boton.ver { position: static; min-height: 0; padding: 0; background: none; }
+  .ver .ver-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ver svg { display: none; }
+  .ver::after { content: ""; position: absolute; inset: 0; border-radius: 16px; }
+  .ver:focus-visible { outline: none; }
+  .ver:focus-visible::after { outline: 2px solid var(--acento); outline-offset: -2px; }
+  .acciones .boton:not(.ver) { position: relative; z-index: 1; }
+  .paginas { padding: 8px 4px 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .boton:active:not(:disabled), .metrica:active, .segmento:active, tbody tr:active { transform: none; }
+  .silueta .vidrio::after, body::before { animation: none; }
+  tr.ilumina > td::before, tr.ilumina::before { display: none; }
+}
+</style>
+</head>
+"""
+
+_BRIDGE = '<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>'
+
+_BODY = """<body>
+<main class="pagina">
+  <header class="cabeza">
+    <h1>CoDi con pey</h1>
+    <button type="button" class="boton" id="btn-actualizar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+      Actualizar
+    </button>
+  </header>
+
+  <section id="v-carga" class="silueta" role="status" aria-live="polite">
+    <span class="sr">Cargando</span>
+    <div class="metricas" aria-hidden="true"><div class="vidrio"></div><div class="vidrio"></div><div class="vidrio"></div></div>
+    <div class="filas vidrio" aria-hidden="true"></div>
+  </section>
+
+  <section id="v-error" class="aviso vidrio entra" role="alert" style="display: none" data-tono="critical">
+    <span class="mosaico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 7v6"/><path d="M12 17h.01"/></svg></span>
+    <div class="texto">
+      <h2>No se pudo cargar</h2>
+      <p class="atenuado" id="error-texto"></p>
+    </div>
+    <button type="button" class="boton" id="btn-reintentar">Reintentar</button>
+  </section>
+
+  <section id="v-permiso" class="aviso vidrio entra" role="alert" style="display: none" data-tono="critical">
+    <span class="mosaico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg></span>
+    <div class="texto">
+      <h2>Sin acceso</h2>
+      <p class="atenuado" id="permiso-texto">Vuelve a abrir la app desde Shopify.</p>
+    </div>
+    <button type="button" class="boton" id="btn-reabrir">Reintentar</button>
+  </section>
+
+  <section id="aviso" class="aviso vidrio entra" style="display: none" data-tono="warning" aria-labelledby="aviso-titulo">
+    <span class="mosaico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1"/></svg></span>
+    <div class="texto">
+      <h2 id="aviso-titulo">Falta conectar pey</h2>
+    </div>
+    <button type="button" class="boton cta" id="btn-configurar">Configurar</button>
+  </section>
+
+  <section id="metricas" class="metricas" style="display: none" aria-label="Resumen">
+    <button type="button" class="metrica vidrio" id="f-PAGADO" aria-pressed="false">
+      <span class="etiqueta"><span><span class="sr">Filtrar: </span>Cobrado</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="cifra" id="m-cobrado">$0.00</span>
+    </button>
+    <button type="button" class="metrica vidrio" id="f-PENDIENTE" aria-pressed="false">
+      <span class="etiqueta"><span><span class="sr">Filtrar: </span>Pendientes</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="cifra" id="m-pendientes">0</span>
+    </button>
+    <button type="button" class="metrica vidrio" id="f-REVISAR" aria-pressed="false">
+      <span class="etiqueta"><span><span class="sr">Filtrar: </span>Por revisar</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="cifra" id="m-revisar">0</span>
+    </button>
+  </section>
+
+  <section id="cobros" class="bloque entra" style="display: none" aria-labelledby="cobros-titulo">
+    <div class="bloque-cabeza">
+      <h2 id="cobros-titulo">Cobros</h2>
+    </div>
+    <div class="barra" id="barra">
+      <div class="segmentos vidrio" id="segmentos" role="group" aria-label="Filtrar cobros">
+        <span class="segmento-fondo" id="segmento-fondo" aria-hidden="true"></span>
+        <button type="button" class="segmento" data-filtro="" aria-pressed="true">Todos</button>
+        <button type="button" class="segmento" data-filtro="PAGADO" aria-pressed="false">Cobrado</button>
+        <button type="button" class="segmento" data-filtro="PENDIENTE" aria-pressed="false">Pendientes</button>
+        <button type="button" class="segmento" data-filtro="REVISAR" aria-pressed="false">Por revisar</button>
+      </div>
+      <div class="buscar">
+        <label class="sr" for="buscar">Buscar</label>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <input class="campo" id="buscar" type="search" placeholder="Buscar pedido o folio" autocomplete="off">
+      </div>
+      <button type="button" class="boton" id="btn-limpiar" style="display: none">Quitar filtro</button>
+    </div>
+    <div class="tabla-caja vidrio" id="tabla-caja">
+      <table id="tabla" role="table" aria-labelledby="cobros-titulo">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">Pedido</th>
+            <th scope="col" role="columnheader">Estado</th>
+            <th scope="col" role="columnheader">Detalle</th>
+            <th scope="col" role="columnheader">Fecha</th>
+            <th scope="col" role="columnheader" class="num">Monto</th>
+            <th scope="col" role="columnheader" class="num">Acción</th>
+          </tr>
+        </thead>
+        <tbody id="filas" role="rowgroup"></tbody>
+      </table>
+      <nav class="paginas" id="paginas" aria-label="Páginas de cobros" style="display: none">
+        <span class="atenuado" id="pagina-num">Página 1</span>
+        <span class="botones">
+          <button type="button" class="boton chico" id="btn-anterior" aria-label="Página anterior">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+            Anterior
+          </button>
+          <button type="button" class="boton chico" id="btn-siguiente" aria-label="Página siguiente">
+            Siguiente
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+        </span>
+      </nav>
+    </div>
+    <div id="sin-cobros" class="vacio vidrio">
+      <span class="mosaico grande" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12.5h4"/></svg></span>
+      <h3>Sin cobros</h3>
+      <p class="atenuado">Los pedidos con CoDi aparecen aquí.</p>
+      <a class="boton" href="shopify://admin/orders" target="_top">Ver pedidos</a>
+    </div>
+    <div id="sin-resultados" class="vacio vidrio" style="display: none">
+      <span class="mosaico grande" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></span>
+      <h3>Sin resultados</h3>
+      <button type="button" class="boton" id="btn-limpiar-vacio">Quitar filtro</button>
+    </div>
+  </section>
+
+  <form id="config" class="bloque entra" data-save-bar style="display: none" aria-labelledby="ajustes-titulo">
+    <h2 id="ajustes-titulo">Ajustes</h2>
+    <div class="ajustes">
+      <section class="tarjeta vidrio" aria-labelledby="t-cuenta">
+        <div class="tarjeta-cabeza">
+          <h3 id="t-cuenta">Cuenta de pey</h3>
+          <span class="pill" id="b-llave" data-tono="warning"><span class="punto"></span><span>Sin conectar</span></span>
+        </div>
+        <div class="campo-caja">
+          <label for="api-key">API key</label>
+          <div class="con-boton">
+            <input class="campo" id="api-key" name="apiKey" type="password" autocomplete="off" spellcheck="false" aria-describedby="api-key-ayuda">
+            <button type="button" class="ojo" data-campo="api-key" aria-pressed="false" aria-label="Mostrar API key">
+              <svg class="abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="cerrado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M4 20L20 4"/></svg>
+            </button>
+          </div>
+          <p class="ayuda" id="api-key-ayuda">portal.pey.mx, Desarrollador</p>
+        </div>
+      </section>
+
+      <section class="tarjeta vidrio" aria-labelledby="t-webhook">
+        <div class="tarjeta-cabeza">
+          <h3 id="t-webhook">Webhook</h3>
+          <span class="pill" id="b-webhook" data-tono="warning"><span class="punto"></span><span>Sin conectar</span></span>
+        </div>
+        <div class="campo-caja">
+          <label for="url-webhook">URL para pey</label>
+          <div class="fila-campo">
+            <input class="campo" id="url-webhook" type="text" readonly spellcheck="false">
+            <button type="button" class="boton" id="btn-copiar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg>
+              Copiar
+            </button>
+          </div>
+        </div>
+        <div class="campo-caja">
+          <label for="whsec">Secreto (whsec_)</label>
+          <div class="con-boton">
+            <input class="campo" id="whsec" name="webhookSecret" type="password" autocomplete="off" spellcheck="false">
+            <button type="button" class="ojo" data-campo="whsec" aria-pressed="false" aria-label="Mostrar secreto">
+              <svg class="abierto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <svg class="cerrado" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="M4 20L20 4"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="tarjeta vidrio ancha" aria-labelledby="t-metodo">
+        <h3 id="t-metodo">Método de pago</h3>
+        <div class="dos">
+          <div class="campo-caja">
+            <label for="metodo">Nombre en Shopify</label>
+            <input class="campo" id="metodo" name="metodoPago" type="text" autocomplete="off">
+          </div>
+          <div class="campo-caja">
+            <label for="minutos">Vigencia</label>
+            <div class="sufijo">
+              <input class="campo" id="minutos" name="vigenciaMinutos" type="number" inputmode="numeric" min="6" max="1440" step="1">
+              <span aria-hidden="true">min</span>
+            </div>
+          </div>
+        </div>
+        <div class="guardar">
+          <button type="submit" class="boton cta" id="btn-guardar">Guardar</button>
+        </div>
+      </section>
+    </div>
+  </form>
+</main>
+
+<template id="ico-success"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></template>
+<template id="ico-attention"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><path d="M12 8v4.5l2.8 1.8"/></svg></template>
+<template id="ico-critical"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 6.5v7"/><path d="M12 17.5h.01"/></svg></template>
+<template id="ico-info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg></template>
+<template id="ico-ir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></template>
+<template id="ico-neutral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg></template>
+
+<script>
+const ESTADOS = {
+  PREPARANDO: ["Preparando", "info"],
+  PENDIENTE: ["Esperando pago", "attention"],
+  PAGO_RECIBIDO: ["Pago recibido", "info"],
+  PAGADO: ["Pagado", "success"],
+  REVISAR: ["Revisar", "critical"],
+  CANCELADO: ["Cancelado", "neutral"],
+  ERROR: ["Sin cobro", "warning"],
+};
+const FILTROS = {
+  PAGADO: (c) => c.estado === "PAGADO" || c.estado === "PAGO_RECIBIDO",
+  PENDIENTE: (c) => c.estado === "PENDIENTE",
+  REVISAR: (c) => c.estado === "REVISAR" || c.requiereDevolucion,
+};
+const pesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+const fecha = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const $ = (id) => document.getElementById(id);
+const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+
+// Un solo estado visible a la vez: carga, error, sin permisos o contenido.
+const VISTAS = ["v-carga", "v-error", "v-permiso"];
+function mostrar(vista) {
+  for (const id of VISTAS) $(id).style.display = id === vista ? "" : "none";
+  const contenido = vista === "contenido";
+  $("metricas").style.display = contenido && $("metricas").dataset.hay ? "" : "none";
+  $("cobros").style.display = contenido ? "" : "none";
+  $("config").style.display = contenido ? "" : "none";
+  if (!contenido) $("aviso").style.display = "none";
+}
+
+// Vista: botón ocupado mientras espera al backend.
+function ocupado(boton, si) {
+  boton.disabled = si;
+  if (si) boton.setAttribute("aria-busy", "true"); else boton.removeAttribute("aria-busy");
+}
+
+class ErrorApi extends Error {
+  constructor(mensaje, status, codigo) { super(mensaje); this.status = status; this.codigo = codigo; }
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ErrorApi(data.error || "Algo salió mal. Intenta de nuevo.", res.status, data.codigo);
+  return data;
+}
+
+function insignia(el, ok, textoOk) {
+  el.dataset.tono = ok ? "success" : "warning";
+  el.lastElementChild.textContent = ok ? textoOk : "Sin conectar";
+}
+
+function pintarEstado(e) {
+  $("url-webhook").value = e.urlWebhook;
+  $("metodo").value = e.metodoPago;
+  $("minutos").value = String(e.vigenciaMinutos);
+  insignia($("b-llave"), e.peyConectado, "Conectada");
+  insignia($("b-webhook"), e.webhookConectado, "Activa");
+  const listo = e.peyConectado && e.webhookConectado;
+  // Mientras falte configurar, la configuración va primero; después, los cobros.
+  if (listo) $("cobros").after($("config")); else $("aviso").after($("config"));
+  const faltan = [!e.peyConectado && "API key", !e.webhookConectado && "webhook"].filter(Boolean);
+  $("aviso-titulo").textContent = "Falta conectar: " + faltan.join(" y ");
+  $("aviso").style.display = listo ? "none" : "";
+}
+
+function celda(contenido, clase) {
+  const td = document.createElement("td");
+  td.setAttribute("role", "cell");
+  if (clase) td.className = clase;
+  if (contenido instanceof Node) td.appendChild(contenido); else td.textContent = contenido ?? "";
+  return td;
+}
+
+function pastilla(texto, tono) {
+  const s = document.createElement("span");
+  s.className = "pill";
+  s.dataset.tono = tono;
+  const p = document.createElement("span");
+  p.className = "punto";
+  p.setAttribute("aria-hidden", "true");
+  s.append(p, document.createTextNode(texto));
+  return s;
+}
+
+function mosaico(tono) {
+  const m = document.createElement("span");
+  m.className = "mosaico";
+  m.dataset.tono = tono;
+  m.setAttribute("aria-hidden", "true");
+  const ico = $("ico-" + (tono === "warning" ? "critical" : tono)) || $("ico-neutral");
+  m.appendChild(ico.content.cloneNode(true));
+  return m;
+}
+
+function detalleDe(c) {
+  if (c.requiereDevolucion) return c.motivo || "Devuelve el pago al cliente";
+  if (c.transactionId) return "Folio " + c.transactionId;
+  if (c.motivo) return c.motivo;
+  return c.estado === "PENDIENTE" ? "Ref. " + c.numRef : "";
+}
+
+// Páginas de 25: `paginas` guarda el cursor con el que se pidió cada una.
+const estadoLista = { paginas: [null], indice: 0, siguiente: null, filas: [], filtro: null, texto: "" };
+// Vista: qué filas entran escalonadas y cuáles se iluminan (nuevas o recién pagadas en la misma página).
+const animacion = { entrar: false, iluminar: new Set(), conocidos: null, indice: null };
+
+function visibles() {
+  const t = estadoLista.texto.trim().toLowerCase();
+  return estadoLista.filas.filter((c) => {
+    if (estadoLista.filtro && !FILTROS[estadoLista.filtro](c)) return false;
+    if (!t) return true;
+    return [c.pedido, c.pedidoId, c.transactionId, c.numRef].some((v) => String(v ?? "").toLowerCase().includes(t));
+  });
+}
+
+function pintarPaginas() {
+  const conPaginas = estadoLista.indice > 0 || Boolean(estadoLista.siguiente);
+  $("paginas").style.display = conPaginas ? "" : "none";
+  $("btn-anterior").disabled = estadoLista.indice === 0;
+  $("btn-siguiente").disabled = !estadoLista.siguiente;
+  $("pagina-num").textContent = "Página " + (estadoLista.indice + 1);
+}
+
+function pintarFilas() {
+  const entrar = animacion.entrar;
+  animacion.entrar = false;
+  const filas = $("filas");
+  filas.replaceChildren();
+  const lista = visibles();
+  const hay = estadoLista.filas.length > 0 || estadoLista.indice > 0;
+  const filtrando = Boolean(estadoLista.filtro || estadoLista.texto.trim());
+  $("barra").style.display = hay ? "" : "none";
+  $("tabla-caja").style.display = lista.length ? "" : "none";
+  $("sin-cobros").style.display = hay ? "none" : "";
+  $("sin-resultados").style.display = hay && !lista.length ? "" : "none";
+  $("btn-limpiar").style.display = filtrando ? "" : "none";
+  for (const id of Object.keys(FILTROS)) {
+    $("f-" + id).setAttribute("aria-pressed", String(estadoLista.filtro === id));
+  }
+  const segmentos = [...document.querySelectorAll(".segmento")];
+  segmentos.forEach((b, i) => {
+    const activo = (b.dataset.filtro || null) === estadoLista.filtro;
+    b.setAttribute("aria-pressed", String(activo));
+    if (activo) $("segmento-fondo").style.setProperty("--i", String(i));
+  });
+  pintarPaginas();
+  lista.forEach((c, i) => {
+    const tr = document.createElement("tr");
+    tr.setAttribute("role", "row");
+    if (entrar) {
+      tr.className = "fila-entra";
+      tr.style.setProperty("--d", Math.min(i, 8) * 40 + "ms");
+    }
+    if (animacion.iluminar.has(c.pedidoId)) tr.classList.add("ilumina");
+    const [texto, tonoEstado] = ESTADOS[c.estado] || [c.estado, "neutral"];
+    const tono = c.requiereDevolucion ? "critical" : tonoEstado;
+
+    const pedido = document.createElement("div");
+    pedido.className = "c-pedido";
+    const nombre = document.createElement("span");
+    nombre.className = "pedido-nombre";
+    const fuerte = document.createElement("strong");
+    fuerte.textContent = c.pedido || c.pedidoId;
+    nombre.appendChild(fuerte);
+    if (c.prueba) nombre.appendChild(pastilla("Prueba", "neutral"));
+    pedido.append(mosaico(tono), nombre);
+
+    const acciones = document.createElement("div");
+    acciones.className = "acciones";
+    if (c.estado === "PENDIENTE" || c.estado === "PAGO_RECIBIDO") {
+      const consulta = document.createElement("button");
+      consulta.type = "button";
+      consulta.className = "boton chico";
+      consulta.textContent = "Consultar";
+      consulta.setAttribute("aria-label", "Consultar " + (c.pedido || c.pedidoId));
+      consulta.addEventListener("click", () => consultar(c.pedidoId, consulta));
+      acciones.appendChild(consulta);
+    }
+    const ver = document.createElement("a");
+    ver.className = "boton chico liga ver";
+    ver.href = "shopify://admin/orders/" + encodeURIComponent(c.pedidoId);
+    ver.target = "_top";
+    const verTexto = document.createElement("span");
+    verTexto.className = "ver-texto";
+    verTexto.textContent = "Ver pedido";
+    ver.append(verTexto, $("ico-ir").content.cloneNode(true));
+    ver.setAttribute("aria-label", "Ver pedido " + (c.pedido || c.pedidoId));
+    acciones.appendChild(ver);
+
+    tr.append(
+      celda(pedido, "c-celda-pedido"),
+      celda(pastilla(c.requiereDevolucion ? "Devolver pago" : texto, tono), "c-celda-estado"),
+      celda(detalleDe(c), tono === "critical" ? "detalle critico" : "detalle"),
+      celda(c.creado ? fecha.format(new Date(c.creado * 1000)) : "", "fecha"),
+      celda(pesos.format(c.montoCentavos / 100), "monto num"),
+      celda(acciones, "accion"),
+    );
+    filas.appendChild(tr);
+  });
+  animacion.iluminar.clear();
+}
+
+// Vista: la cifra cuenta desde su valor anterior (0 la primera vez) en 600 ms; sin movimiento, salta.
+function contar(el, valor, formato) {
+  const desde = Number(el.dataset.valor || 0);
+  el.dataset.valor = String(valor);
+  cancelAnimationFrame(el._cuadro);
+  if (quieto.matches || desde === valor) { el.textContent = formato(valor); return; }
+  const inicio = performance.now();
+  const paso = (ahora) => {
+    const t = Math.min(1, (ahora - inicio) / 600);
+    const k = 1 - Math.pow(1 - t, 3);
+    el.textContent = formato(t < 1 ? desde + (valor - desde) * k : valor);
+    if (t < 1) el._cuadro = requestAnimationFrame(paso);
+  };
+  el._cuadro = requestAnimationFrame(paso);
+}
+const entero = (n) => String(Math.round(n));
+const dinero = (centavos) => pesos.format(Math.round(centavos) / 100);
+
+function pintarResumen(r) {
+  $("metricas").dataset.hay = r && r.total ? "1" : "";
+  $("metricas").style.display = r && r.total ? "" : "none";
+  if (!r) return;
+  contar($("m-cobrado"), r.cobradoCentavos, dinero);
+  contar($("m-pendientes"), r.pendientes, entero);
+  contar($("m-revisar"), r.revisar, entero);
+  $("m-revisar").classList.toggle("alerta", r.revisar > 0);
+}
+
+async function cargarPagina(indice) {
+  const cursor = estadoLista.paginas[indice];
+  const datos = await api("/api/admin/cobros" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : ""));
+  // Misma página recargada: se iluminan las filas nuevas y las que pasaron a pagado.
+  if (animacion.conocidos && animacion.indice === indice) {
+    for (const c of datos.cobros) {
+      const antes = animacion.conocidos.get(c.pedidoId);
+      if (antes === undefined || (antes !== c.estado && c.estado === "PAGADO")) animacion.iluminar.add(c.pedidoId);
+    }
+  } else {
+    animacion.entrar = true;
+  }
+  animacion.conocidos = new Map(datos.cobros.map((c) => [c.pedidoId, c.estado]));
+  animacion.indice = indice;
+  estadoLista.indice = indice;
+  estadoLista.filas = datos.cobros;
+  estadoLista.siguiente = datos.siguiente;
+  if (datos.siguiente) estadoLista.paginas[indice + 1] = datos.siguiente;
+  if (datos.resumen) pintarResumen(datos.resumen);
+  pintarFilas();
+}
+
+function fallo(err) {
+  if (err.status === 401 || err.status === 403) {
+    $("permiso-texto").textContent = err.status === 403 ? err.message : "Vuelve a abrir la app desde Shopify.";
+    mostrar("v-permiso");
+  } else {
+    $("error-texto").textContent = err.message;
+    mostrar("v-error");
+  }
+}
+
+async function cargar() {
+  mostrar("v-carga");
+  ocupado($("btn-actualizar"), true);
+  animacion.entrar = true;
+  try {
+    pintarEstado(await api("/api/admin/estado"));
+    estadoLista.paginas = [null];
+    await cargarPagina(0);
+    mostrar("contenido");
+  } catch (err) {
+    fallo(err);
+  } finally {
+    ocupado($("btn-actualizar"), false);
+  }
+}
+
+async function guardar(event) {
+  if (event) event.preventDefault();
+  const boton = $("btn-guardar");
+  ocupado(boton, true);
+  try {
+    const estado = await api("/api/admin/config", {
+      method: "POST",
+      body: JSON.stringify({
+        apiKey: $("api-key").value || "",
+        webhookSecret: $("whsec").value || "",
+        metodoPago: $("metodo").value || "",
+        vigenciaMinutos: $("minutos").value || "",
+      }),
+    });
+    $("api-key").value = "";
+    $("whsec").value = "";
+    pintarEstado(estado);
+    window.shopify?.saveBar?.hide?.("config");
+    window.shopify?.toast.show("Cambios guardados");
+  } catch (err) {
+    if (err.status === 403) fallo(err);
+    window.shopify?.toast.show(err.message, { isError: true });
+  } finally {
+    ocupado(boton, false);
+  }
+}
+
+async function consultar(pedidoId, boton) {
+  ocupado(boton, true);
+  try {
+    const r = await api("/api/admin/cobros/consultar", { method: "POST", body: JSON.stringify({ pedidoId }) });
+    window.shopify?.toast.show(r.resultado === "PAGADO" ? "Pago confirmado" : "Sin pagos nuevos");
+    await cargarPagina(estadoLista.indice);
+  } catch (err) {
+    if (err.status === 403) fallo(err);
+    window.shopify?.toast.show(err.message, { isError: true });
+  } finally {
+    ocupado(boton, false);
+  }
+}
+
+function quitarFiltros() {
+  estadoLista.filtro = null;
+  estadoLista.texto = "";
+  $("buscar").value = "";
+  pintarFilas();
+}
+
+async function cambiarPagina(indice, boton) {
+  ocupado(boton, true);
+  try {
+    await cargarPagina(indice);
+    $("cobros").scrollIntoView({ block: "start" });
+  } catch (err) {
+    fallo(err);
+  } finally {
+    ocupado(boton, false);
+    pintarPaginas();
+  }
+}
+
+for (const id of Object.keys(FILTROS)) {
+  $("f-" + id).addEventListener("click", () => {
+    estadoLista.filtro = estadoLista.filtro === id ? null : id;
+    animacion.entrar = true;
+    pintarFilas();
+  });
+}
+for (const b of document.querySelectorAll(".segmento")) {
+  b.addEventListener("click", () => {
+    const filtro = b.dataset.filtro || null;
+    if (filtro === estadoLista.filtro) return;
+    estadoLista.filtro = filtro;
+    animacion.entrar = true;
+    pintarFilas();
+  });
+}
+for (const ojo of document.querySelectorAll(".ojo")) {
+  ojo.addEventListener("click", () => {
+    const campo = $(ojo.dataset.campo);
+    const ver = campo.type === "password";
+    campo.type = ver ? "text" : "password";
+    ojo.setAttribute("aria-pressed", String(ver));
+  });
+}
+$("buscar").addEventListener("input", (e) => { estadoLista.texto = e.currentTarget.value || ""; pintarFilas(); });
+$("btn-limpiar").addEventListener("click", quitarFiltros);
+$("btn-limpiar-vacio").addEventListener("click", quitarFiltros);
+$("btn-siguiente").addEventListener("click", (e) => cambiarPagina(estadoLista.indice + 1, e.currentTarget));
+$("btn-anterior").addEventListener("click", (e) => cambiarPagina(estadoLista.indice - 1, e.currentTarget));
+$("config").addEventListener("submit", guardar);
+$("config").addEventListener("reset", () => setTimeout(cargar, 0));
+$("btn-actualizar").addEventListener("click", cargar);
+$("btn-reintentar").addEventListener("click", cargar);
+$("btn-reabrir").addEventListener("click", cargar);
+$("btn-configurar").addEventListener("click", () => {
+  $("api-key").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  $("api-key").focus({ preventScroll: true });
+});
+$("btn-copiar").addEventListener("click", async () => {
+  await navigator.clipboard.writeText($("url-webhook").value);
+  window.shopify?.toast.show("URL copiada");
+});
+cargar();
+</script>
+</body>
+</html>
+"""
+
+
+def render_admin_page(client_id: str, *, app_bridge: bool = True, extra_head: str = "") -> str:
+    """HTML del panel. `app_bridge=False` y `extra_head` solo se usan para la vista previa local."""
+    head = _HEAD.replace("__CLIENT_ID__", html.escape(client_id, quote=True))
+    head = head.replace("__BRIDGE__", (_BRIDGE if app_bridge else "") + extra_head)
+    return head + _BODY
