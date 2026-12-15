@@ -10,7 +10,9 @@ claro en hueso cálido si el sistema lo pide. Fuentes del sistema: la CSP no se 
 
 from __future__ import annotations
 
+import base64
 import html
+from pathlib import Path
 
 _HEAD = """<!doctype html>
 <html lang="es">
@@ -18,7 +20,7 @@ _HEAD = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="shopify-api-key" content="__CLIENT_ID__">
-<meta name="color-scheme" content="dark light">
+<meta name="color-scheme" content="light">
 <title>CoDi con pey</title>
 __BRIDGE__
 <style>
@@ -51,10 +53,10 @@ __BRIDGE__
   --salida: cubic-bezier(0.22, 1, 0.36, 1);
   --caja: 24px;
   --boveda: 28px;
-  --letra: "Inter Tight", Inter, "SF Pro Display", -apple-system, BlinkMacSystemFont,
+  --letra: Montserrat, "SF Pro Display", -apple-system, BlinkMacSystemFont,
     "Segoe UI Variable Display", "Segoe UI", Roboto, system-ui, sans-serif;
 }
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: light), (prefers-color-scheme: dark) {
   :root {
     color-scheme: light;
     --fondo: #f2eee7;
@@ -327,14 +329,14 @@ tr.ilumina > td::before {
 .segmento:active { transform: scale(0.98); }
 .segmento[aria-pressed="true"] { color: var(--tinta); }
 
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: light), (prefers-color-scheme: dark) {
   .vidrio, .boton, .campo { box-shadow: inset 0 1px 0 var(--filo), 0 0 0 1px var(--linea), 0 1px 2px rgb(23 20 15 / 0.04); }
   .boton.cta, .boton.liga { box-shadow: none; }
   tbody tr:hover { background: rgb(23 20 15 / 0.025); }
 }
 
 /* Móvil: las filas se leen como movimientos (mosaico, pedido y monto arriba; estado y fecha abajo). */
-@media (max-width: 900px) {
+@media (max-width: 1030px) {
   .pagina { padding: 20px 16px 40px; gap: 16px; }
   h1 { font-size: 26px; }
   .metricas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -398,38 +400,49 @@ tr.ilumina > td::before {
   tr.ilumina > td::before, tr.ilumina::before { display: none; }
 }
 
-:root {--caja:14px;--boveda:16px;--acento:#98daca;--fondo:#141516;--vidrio:#202224;--linea:#ffffff19;--tinta:#f5f6f7;--atenuado:#bec3c6;--panel:#202224;--relleno:#303436}
-@media(prefers-color-scheme:light){
- :root{--fondo:#f5f5f6;--tinta:#202124;--atenuado:#606569;--acento:#146552;--vidrio:white;--linea:#17181a18;--panel:white;--relleno:#efeff0;--verde-fondo:#def4e9;--ambar-fondo:#fff0cf}
+@font-face {
+  font-family: Montserrat;
+  src: url(data:font/woff2;base64,__FONT__) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:root {
+  --caja:22px;--boveda:22px;--fondo:#f4f6fa;--tinta:#101421;--atenuado:#596477;
+  --acento:#1755df;--vidrio:white;--linea:#14244812;--panel:white;--relleno:#e9eef6;
+  --verde-fondo:#def8ed;--ambar-fondo:#fff3d9;
 }
 [hidden]{display:none!important}
-body {background:var(--fondo);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body {background:var(--fondo);font-family:var(--letra)}
 body::before,body::after{display:none}
 .pagina{padding:24px clamp(14px,3vw,36px) 52px;gap:22px;max-width:1200px;grid-template-columns:minmax(0,1fr)}
 .cabeza,.herramientas,.identidad,#conexion{display:flex;align-items:center;gap:10px}
 .identidad{flex-wrap:wrap;gap:8px 18px}
 .cabeza{min-height:44px}
 h1{font-size:24px;letter-spacing:-.045em}
-h2{font-size:18px;font-weight:620;letter-spacing:-.025em}
+h2{font-size:21px;font-weight:650;letter-spacing:-.025em}
 h3{font-size:16px}
 #conexion{gap:7px;font-size:12px;color:var(--atenuado)}
 #conexion:before{content:"";width:7px;height:7px;border-radius:50%;background:#bb7512}
 #conexion[data-listo=si]:before{background:#168763}
 .boton,.campo,.boton.chico{border-radius:9px;min-height:36px;font-size:13px;letter-spacing:0;font-weight:550;padding:0 13px}
-.boton,.vidrio,.campo{box-shadow:0 0 0 1px var(--linea),0 2px 3px #15151507}
-.boton{background:var(--panel)}
+.vidrio{border-radius:var(--caja);box-shadow:0 4px 20px #15254904}
+.boton,.boton.chico,.campo{border-radius:24px;box-shadow:none;background:var(--panel);min-height:40px}
+.boton,.boton.chico{font-weight:600}
 .boton:hover{background:var(--relleno)}
-#btn-actualizar,.boton.cta{background:var(--tinta);color:var(--fondo)}
-#btn-actualizar svg{width:15px;height:15px}
-.vidrio{border-radius:var(--caja)}
-#metricas{background:var(--panel);border-radius:16px;box-shadow:0 0 0 1px var(--linea);grid-template-columns:1.5fr 1fr 1fr;gap:0;overflow:hidden}
-#metricas .metrica{min-width:0;border-radius:0;box-shadow:none;background:transparent;min-height:118px;gap:12px;padding:22px;border:0;border-left:1px solid var(--linea)}
-#metricas .metrica:is(:hover,[aria-pressed=true]){background:var(--relleno)}
-#metricas .metrica:first-child{border:0;background:linear-gradient(117deg,#102e29,#18473e);color:#fff}
-#metricas .metrica:first-child .etiqueta{color:#cfebe1}
-#metricas .metrica:first-child .marca{color:#fff}
-.metrica .etiqueta{font-size:13px;font-weight:500;letter-spacing:0}
-.metrica .cifra{font-size:clamp(26px,3vw,34px);letter-spacing:-.045em;font-weight:600;color:inherit;overflow-wrap:anywhere;white-space:normal}
+#btn-actualizar,.boton.cta{background:#1557ed;color:white}
+#btn-actualizar:hover,.boton.cta:hover{background:#1044ca}
+#btn-actualizar svg{width:16px;height:16px}
+#metricas{grid-template-columns:1.7fr 1fr 1fr;gap:12px}
+#metricas .metrica{min-width:0;border-radius:var(--caja);box-shadow:none;background:white;min-height:144px;gap:16px;padding:24px;border:0;justify-content:space-between}
+#metricas .metrica:hover{background:#fafcff}
+#metricas .metrica[aria-pressed=true]{background:#e5efff;color:#164bbc}
+.metrica .etiqueta{font-size:13px;font-weight:550;letter-spacing:-.015em;justify-content:flex-start}
+.metrica .marca{margin-left:auto;flex-shrink:0;width:16px}
+.indicador{width:30px;height:30px;flex:none;padding:6px;border-radius:50%;background:#e9f1ff;color:#1755df}
+.metrica:nth-child(2) .indicador{background:#fff2d8;color:#965800}
+.metrica:nth-child(3) .indicador{background:#ffeced;color:#bc303b}
+.metrica .cifra{font-size:clamp(30px,3.2vw,40px);letter-spacing:-.055em;font-weight:600;color:inherit;overflow-wrap:anywhere;white-space:normal}
+#metricas .metrica:first-child .cifra{font-size:clamp(32px,4.2vw,50px);font-weight:650}
 .metrica:focus-visible{outline-offset:-4px}
 #cobros{gap:16px}
 #cobros:has(#sin-cobros:not([style*="display: none"])) .bloque-cabeza{display:none}
@@ -439,23 +452,29 @@ h3{font-size:16px}
 .vacio .boton{margin-top:10px}
 .vacio .mosaico{background:var(--relleno);border-radius:16px;margin-bottom:8px}
 .barra{justify-content:space-between}
-.segmentos{box-shadow:none;background:var(--relleno);border-radius:10px}
-.segmento-fondo,.segmento{border-radius:8px}
+.segmentos{box-shadow:none;background:#e9edf5;border-radius:30px}
+.segmento-fondo,.segmento{border-radius:30px}
+.segmento-fondo{background:var(--tinta);box-shadow:none}
+.segmento[aria-pressed=true]{color:white}
+.ajustes .campo{background:var(--fondo);border-radius:14px}
+.boton.chico:not(.ver){background:#edf3ff;color:#124ac8}
+.boton.chico:not(.ver):hover{background:#dae7ff}
+
 .segmento{min-height:34px;font-size:13px}
 .buscar{max-width:350px}
 .buscar .campo{min-height:40px;padding-left:40px;font-weight:400;background:var(--panel)}
 .tabla-caja{padding:0 10px;background:var(--panel)}
 .pill{font-size:12px;font-weight:500;padding:4px 9px;min-height:23px}
-.mosaico:not(.grande){width:29px;height:29px;border-radius:9px}
+.mosaico:not(.grande){width:29px;height:29px;border-radius:50%}
 .mosaico:not(.grande) svg{width:16px;height:16px}
 td,th{padding:13px 9px;letter-spacing:0}
-td{font-size:14px}
+td{font-size:13px}
 th{font-size:12px}
 .boton.ver{box-shadow:none;background:transparent;color:var(--acento)}
 .ajustes{gap:16px}
 .ajustes .campo{min-height:44px;font-size:16px;font-weight:400}
 .ajustes .con-boton .campo{padding-right:46px}
-@media(max-width:900px){
+@media(max-width:1030px){
  .buscar{max-width:none}
  .pagina{gap:18px}
  #metricas .metrica{min-height:96px;padding:16px}
@@ -463,7 +482,7 @@ th{font-size:12px}
  .segmento,.boton{min-height:40px}
  .barra .buscar .campo{font-size:16px}
 }
-@media(max-width:610px){
+@media(max-width:720px){
  .pagina{padding:14px 14px 36px;gap:16px}
  .cabeza{gap:6px}
  .identidad{flex-direction:column;align-items:flex-start;gap:5px}
@@ -472,17 +491,22 @@ th{font-size:12px}
  .herramientas{gap:7px}
  #btn-actualizar span{display:none}
  #btn-actualizar,#alternar{padding:0 10px;min-width:40px}
- #metricas{grid-template-columns:1fr 1fr}
+ #metricas{grid-template-columns:1fr 1fr;gap:8px}
+ .indicador{width:23px;height:23px;padding:4px}
+ .metrica .etiqueta{font-size:12px;gap:5px}
+ .metrica .marca{width:12px}
+ #metricas .metrica:first-child .cifra{font-size:clamp(32px,9vw,42px)}
+ .metrica .cifra{font-size:26px}
  #metricas .metrica:first-child{grid-column:1/-1;min-height:94px}
- #metricas .metrica{min-height:78px;padding:13px 17px;gap:6px}
+ #metricas .metrica{min-height:78px;padding:15px;gap:10px}
  #m-cobrado{font-size:32px}
  .segmento{font-size:12px;padding:0 3px}
  .mosaico:not(.grande){display:none}
  .tabla-caja{padding:0 4px}
  .boton.chico{padding:0 9px}
 }
-@media(max-width:370px){.segmento{font-size:11px}.segmentos{padding-inline:1px}.pill{font-size:11px}.cabeza h1{font-size:17px}}
-@media(max-width:900px) {
+@media(max-width:370px){#metricas .metrica{padding:12px}.metrica .etiqueta{font-size:11px}.indicador{width:20px;height:20px;}.segmento{font-size:11px}.segmentos{padding-inline:1px}.pill{font-size:11px}.cabeza h1{font-size:17px}}
+@media(max-width:1030px) {
   tbody td {padding:0}
   tbody tr {gap:7px;padding:14px}
   td.c-celda-estado,td.detalle{padding-left:0}
@@ -544,15 +568,15 @@ _BODY = """<body>
 
   <section id="metricas" class="metricas" style="display: none" aria-label="Resumen">
     <button type="button" class="metrica vidrio" id="f-PAGADO" aria-pressed="false">
-      <span class="etiqueta"><span><span class="sr">Filtrar: </span>Cobrado en MXN</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="etiqueta"><svg class="indicador" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 7v11h11"/></svg><span><span class="sr">Filtrar: </span>Cobrado en MXN</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <span class="cifra" id="m-cobrado">$0.00</span>
     </button>
     <button type="button" class="metrica vidrio" id="f-PENDIENTE" aria-pressed="false">
-      <span class="etiqueta"><span><span class="sr">Filtrar: </span>Pendientes</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="etiqueta"><svg class="indicador" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 .01 0M12 7v5l3 2"/></svg><span><span class="sr">Filtrar: </span>Pendientes</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <span class="cifra" id="m-pendientes">0</span>
     </button>
     <button type="button" class="metrica vidrio" id="f-REVISAR" aria-pressed="false">
-      <span class="etiqueta"><span><span class="sr">Filtrar: </span>Por revisar</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="etiqueta"><svg class="indicador" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 .01 0M12 7v6m0 3v.1"/></svg><span><span class="sr">Filtrar: </span>Por revisar</span><svg class="marca" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
       <span class="cifra" id="m-revisar">0</span>
     </button>
   </section>
@@ -1103,6 +1127,8 @@ cargar();
 
 def render_admin_page(client_id: str, *, app_bridge: bool = True, extra_head: str = "") -> str:
     """HTML del panel. `app_bridge=False` y `extra_head` solo se usan para la vista previa local."""
-    head = _HEAD.replace("__CLIENT_ID__", html.escape(client_id, quote=True))
+    font = Path(__file__).with_name("montserrat-latin.woff2").read_bytes()
+    head = _HEAD.replace("__FONT__", base64.b64encode(font).decode("ascii"))
+    head = head.replace("__CLIENT_ID__", html.escape(client_id, quote=True))
     head = head.replace("__BRIDGE__", (_BRIDGE if app_bridge else "") + extra_head)
     return head + _BODY
